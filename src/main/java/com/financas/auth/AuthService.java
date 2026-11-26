@@ -5,6 +5,7 @@ import com.financas.auth.AuthDtos.RegisterRequest;
 import com.financas.auth.AuthDtos.TokenResponse;
 import com.financas.auth.AuthDtos.UsuarioResponse;
 import com.financas.config.ApiException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,8 +30,13 @@ public class AuthService {
         if (usuarios.existsByEmail(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "E-mail já cadastrado");
         }
-        Usuario u = usuarios.save(new Usuario(req.nome().trim(), email, encoder.encode(req.senha())));
-        return new UsuarioResponse(u.getId(), u.getNome(), u.getEmail());
+        try {
+            Usuario u = usuarios.save(new Usuario(req.nome().trim(), email, encoder.encode(req.senha())));
+            return new UsuarioResponse(u.getId(), u.getNome(), u.getEmail());
+        } catch (DataIntegrityViolationException e) {
+            // dois cadastros simultâneos passaram pelo existsByEmail; a constraint única decide
+            throw new ApiException(HttpStatus.CONFLICT, "E-mail já cadastrado");
+        }
     }
 
     public TokenResponse login(LoginRequest req) {

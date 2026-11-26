@@ -14,6 +14,8 @@ import java.time.Instant;
 @Service
 public class TokenService {
 
+    public static final String ISSUER = "financas-api";
+
     private final JwtEncoder encoder;
     private final Duration expiracao;
 
@@ -26,7 +28,7 @@ public class TokenService {
     public String gerar(Usuario usuario) {
         Instant agora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-            .issuer("financas-api")
+            .issuer(ISSUER)
             .issuedAt(agora)
             .expiresAt(agora.plus(expiracao))
             .subject(String.valueOf(usuario.getId()))

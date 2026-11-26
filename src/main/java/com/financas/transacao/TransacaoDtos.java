@@ -46,4 +46,12 @@ public final class TransacaoDtos {
         Map<String, BigDecimal> despesasPorCategoria
     ) {
     }
+
+    public record ResumoMensal(
+        int mes,
+        BigDecimal receitas,
+        BigDecimal despesas,
+        BigDecimal saldo
+    ) {
+    }
 }

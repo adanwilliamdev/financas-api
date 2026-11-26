@@ -1,8 +1,11 @@
 package com.financas.transacao;
 
 import com.financas.transacao.TransacaoDtos.Resumo;
+import com.financas.transacao.TransacaoDtos.ResumoMensal;
 import com.financas.transacao.TransacaoDtos.TransacaoRequest;
 import com.financas.transacao.TransacaoDtos.TransacaoResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -20,10 +23,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/transacoes")
+@SecurityRequirement(name = "bearer-jwt")
 public class TransacaoController {
 
     private final TransacaoService service;
@@ -33,19 +38,30 @@ public class TransacaoController {
     }
 
     @GetMapping
+    @Operation(summary = "Lista as transações do usuário, da mais recente para a mais antiga")
     public List<TransacaoResponse> listar(
         @AuthenticationPrincipal Jwt jwt,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
-        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
-        return service.listar(usuarioId(jwt), inicio, fim);
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim,
+        @RequestParam(required = false) TipoTransacao tipo,
+        @RequestParam(required = false) String categoria) {
+        return service.listar(usuarioId(jwt), inicio, fim, tipo, categoria);
     }
 
     @GetMapping("/resumo")
+    @Operation(summary = "Receitas, despesas, saldo e despesas por categoria no período")
     public Resumo resumo(
         @AuthenticationPrincipal Jwt jwt,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate inicio,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fim) {
         return service.resumo(usuarioId(jwt), inicio, fim);
+    }
+
+    @GetMapping("/resumo/mensal")
+    @Operation(summary = "Receitas, despesas e saldo mês a mês (padrão: ano corrente)")
+    public List<ResumoMensal> resumoMensal(@AuthenticationPrincipal Jwt jwt,
+                                           @RequestParam(required = false) Integer ano) {
+        return service.resumoMensal(usuarioId(jwt), ano != null ? ano : Year.now().getValue());
     }
 
     @PostMapping
